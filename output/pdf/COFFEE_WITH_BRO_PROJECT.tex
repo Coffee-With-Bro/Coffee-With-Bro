@@ -1,0 +1,453 @@
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
+\titleformat{\chapter}{\normalfont\LARGE\bfseries}{\thechapter.}{1em}{}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\includegraphics[width=0.7\textwidth]{thapar_logo.jpg}
+\rule{0pt}{3cm}\vspace{1cm}
+
+{\Large \textbf{THAPAR INSTITUTE OF ENGINEERING AND TECHNOLOGY}}\\
+{\large Department of Computer Science and Engineering}
+
+\vspace{1.5cm}
+{\Huge \textbf{Project Report End-Semester}}\\[0.5cm]
+{\LARGE \textbf{Coffee With Bro: Offline ASL Recognition and Translation System}}
+
+\vspace{1.5cm}
+\textbf{Course Name \& Code:} UCS503 -- Software Engineering\\
+\textbf{Degree \& Year:} B.Tech (3rd Year 3C18)\\
+\textbf{Institute:} Thapar Institute of Engineering and Technology\\[0.5cm]
+
+\textbf{Submitted To: Kirtika Goel}\\
+\textbf{Submitted By:}\\
+Keshav Aggarwal \hfill - 1024030234\\
+Abhishek Srivastava \hfill - 1024030236\\
+Harshine Singh \hfill - 1024030232\\
+Bhuvaneesh Singh Grewal \hfill - 1024030235\\
+Karanveer Singh \hfill -1024030240\\[1cm]
+
+\textbf{End-Semester Evaluation}\\
+\textbf{Academic Year:} 2026--27 ODD SEMESTER
+
+\vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Coffee With Bro is an offline American Sign Language (ASL) recognition application
+built from a React frontend, a Spring Boot backend, a Java DeepLearning4J (DL4J)
+CNN predictor and local session storage. The system recognises 36 static signs
+(A--Z and 0--9) from a webcam hand crop. This report treats the project as a
+software engineering system: requirements, architecture, interface contracts,
+change history, and test evidence. On a held-out test set grouped by acquisition
+group, the trained model reaches 74.47\% accuracy and 72.14\% macro-F1 across
+3600 images. Earlier 99.97\% results came from a dependent split and are not used
+as accuracy claims. Live-camera accuracy has not been measured, and the system is
+a prototype rather than a validated sign-language translator.
+
+\vspace{0.3cm}
+\noindent\textbf{Keywords:} Software engineering, requirements, UML, layered
+architecture, configuration management, Git, testing, CNN, DL4J.
+
+%================ CHAPTER 1 ================
+\chapter{Introduction}
+
+\section{Background and Context}
+
+Communication between Deaf or hard-of-hearing people and people who do not know
+ASL is an accessibility problem. Interpreters are not always available, and many
+sign-recognition services depend on cloud APIs, which raises cost, privacy and
+connectivity concerns.
+
+Coffee With Bro addresses this with a browser client that captures a hand region
+from a webcam, a local Java service that classifies it, and a transcript that the
+user can edit, speak aloud and save. Inference runs on the local machine.
+
+\section{Problem Statement}
+
+Build a standalone application that converts supported static ASL signs into
+text while keeping presentation, transport, inference and storage separate. The
+software must show when the model is unavailable, handle bad input without
+failing, and keep test expectations fixed rather than adjusting them to match the
+model.
+
+This is a constrained recognition system. It does not handle motion, continuous
+signing or grammar.
+
+\section{Project Objectives}
+
+\begin{itemize}
+\item Turn the project goal into functional and quality requirements.
+\item Define a modular architecture with explicit interfaces between the frontend, backend, predictor and data services.
+\item Document the design with UML and runtime diagrams.
+\item Use the Git history to show how the product changed.
+\item Measure the model on data that is separated from training, and report the results honestly.
+\end{itemize}
+
+\section{Scope}
+
+The implemented scope covers browser interaction, local WebSocket recognition,
+dictionary REST APIs, session recording, model readiness reporting, offline
+dataset preparation and training tools, and automated tests. Personal gesture
+templates are a separate landmark-based feature; they do not retrain the 36-class
+CNN.
+
+%================ CHAPTER 2 ================
+\chapter{Background}
+
+\section{Software Engineering Concepts}
+
+\textbf{Separation of concerns} places browser interaction in the frontend,
+transport and REST APIs in the backend, inference behind a predictor, and dataset
+preparation in its own workspace. \textbf{Abstraction} lets the WebSocket handler
+work with a label and confidence without knowing the inference internals.
+\textbf{Configuration management} keeps model weights, label order and metadata
+together as versioned artifacts, because source code alone does not reproduce the
+model's behaviour.
+
+\textbf{Verification} asks whether the implementation meets its stated contract.
+\textbf{Validation} asks whether the system solves the real communication problem.
+The automated tests verify contracts. They do not replace validation with
+unfamiliar signers, cameras and lighting.
+
+\section{Development Process}
+
+The Git history shows an incremental process: initial import, requirements and
+UML work, frontend and backend integration, a minimum viable product, diagnostics
+and service growth, model workflow hardening, and model evaluation. The history
+does not prove a particular sprint cadence.
+
+%================ CHAPTER 3 ================
+\chapter{Methodology and Design}
+
+\section{Requirements}
+
+The identifiers below are used for traceability within this report.
+
+\begin{table}[htbp]
+\centering
+\caption{Functional and quality requirements with their main evidence.}
+\label{tab:req}
+\begin{tabularx}{\linewidth}{@{}p{12mm}Xp{46mm}@{}}
+\toprule
+ID & Requirement & Main evidence \\
+\midrule
+FR1 & Accept a camera image and return a supported label with confidence. & Predictor and fixture tests \\
+FR2 & Report model readiness and the supported classes. & Status and supported-signs API \\
+FR3 & Build a transcript that resists repeated or low-confidence frames. & Transcript stabiliser tests \\
+FR4 & Suggest and validate dictionary words. & Dictionary service and controller tests \\
+FR5 & Save, list, delete and summarise translation sessions. & Session controller and repository \\
+QR1 & Run inference on the local deployment path. & Local service and model configuration \\
+QR2 & Show malformed input and missing models clearly. & Standby responses in the handler \\
+QR3 & Keep tests repeatable and model files identifiable. & Fixed fixtures and SHA-256 checks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System Architecture}
+
+The design has a browser client, a layered Spring backend and a predictor behind
+an interface. WebSocket traffic carries the frequent frame-and-prediction
+exchange. REST endpoints handle dictionary lookups and session history. Offline
+tools prepare and train the model before runtime.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,
+box/.style={draw=black!70,rounded corners=2pt,fill=gray!10,align=center,
+            text width=3.6cm,minimum height=1.6cm,inner sep=4pt},
+arr/.style={-{Stealth},thick,draw=black!70},
+lab/.style={font=\scriptsize,fill=white,inner sep=1pt}]
+
+\node[box] (ui)   at (0,0)  {\textbf{Browser / React}\\[1pt]Camera, hand crop, transcript, diagnostics};
+\node[box] (api)  at (6,0)  {\textbf{Spring Boot backend}\\[1pt]WebSocket handler + REST controllers};
+\node[box] (pred) at (12,0) {\textbf{Java predictor}\\[1pt]DL4J / ND4J, 36-class CNN, verified labels};
+
+\node[box] (svc)   at (6,-4)  {\textbf{Application services}\\[1pt]Dictionary, sessions, personal gestures};
+\node[box] (tools) at (12,-4) {\textbf{Offline tools}\\[1pt]Dataset preparation, training, tests};
+\node[box] (db)    at (6,-8)  {\textbf{Local state}\\[1pt]H2 session database, gesture template file};
+
+\draw[arr] (ui) -- node[lab,above] {WS / REST} (api);
+\draw[arr] (api) -- node[lab,above] {predict(image)} (pred);
+\draw[arr] (api) -- node[lab,right] {delegates} (svc);
+\draw[arr] (svc) -- node[lab,right] {persists} (db);
+\draw[arr,dashed] (tools) -- (pred);
+\end{tikzpicture}
+\caption{Logical architecture. The dashed arrow shows offline training and artifact
+preparation. Training does not run during a recognition request.}
+\label{fig:arch}
+\end{figure}
+
+The repository is divided by responsibility: the React frontend (\code{milk_with_bro}),
+the Spring backend (\code{coffee_with_bro}), the offline data and training tools
+(\code{ice_with_bro}), the documentation (\code{cream_with_bro}) and a standalone
+WebSocket test bench (\code{sugar_with_bro}). Model weights, labels and training
+metadata are versioned together.
+
+\section{Deployment Trade-offs}
+
+Local inference keeps camera data on the user's machine but depends on the
+hardware and runtime. The backend uses the Spring Boot 4.1.0 framework, Java 21,
+and DL4J 1.0.0-M2.1 with ND4J. The H2 database is in memory, so saved sessions
+last only while the process runs. Camera permission, a secure browser context and
+the correct WebSocket URL must be configured on each deployment.
+
+\section{Implementation}
+
+\subsection{Recognition Workflow}
+
+\begin{enumerate}
+\item \textbf{Connect.} The browser asks for camera access and opens a WebSocket to \code{/ws/echo}. The backend reports whether a verified model is loaded.
+\item \textbf{Capture.} A hand region is cropped, padded and sent as Base64.
+\item \textbf{Decode.} The backend decodes the image. Unreadable input returns a standby response, not an invented label.
+\item \textbf{Predict.} The predictor scales the image to 128$\times$128, runs the network and returns the most probable label with its confidence.
+\item \textbf{Stabilise.} The browser accepts a prediction only at confidence 0.85 or above, and a letter enters the transcript only after the same label repeats for the configured number of frames.
+\item \textbf{Save.} The user can save the transcript as a session through REST.
+\end{enumerate}
+
+\subsection{Interface and Failure Handling}
+
+A recognised reply contains \code{label}, \code{confidence}, \code{status} and
+\code{modelLoaded}. Malformed input, unreadable images, a missing predictor and
+inference errors return standby responses. A standby response means recognition is
+unavailable for that frame; it does not mean the user made a particular sign.
+
+The predictor checks the training metadata and the model's SHA-256, confirms the
+label order, and checks that output and label counts match. These checks keep the
+artifacts consistent. They do not guarantee correct predictions.
+
+\subsection{CNN Model}
+
+The model takes a 128$\times$128 padded hand crop, scales pixels to $[0,1]$, and
+outputs one of 36 classes. Training used grouped splits, fixed augmentation (rotation
+$\pm 8^\circ$, gain 0.75--1.25, pixel offset $\pm 20$, 25\% grayscale, no
+mirroring), 12 main epochs, and 2 fine-tuning epochs on CUDA. The best validation
+checkpoint was epoch 2. Temperature scaling (T = 2.5) was fitted on validation data
+and does not change the predicted class. The final model has 361,060 parameters.
+
+\subsection{Detailed Design}
+
+The Spring backend uses constructor injection. The WebSocket handler owns the
+current predictor, which implements \code{AutoCloseable} so native resources are
+released. Dictionary lookups normalise case and whitespace, return sorted results
+and limit the number of results. Empty prefixes return nothing.
+
+The backend transcript stabiliser defaults to a minimum confidence of 0.75 and
+three consecutive observations. The browser hook uses the stricter 0.85 threshold.
+The two thresholds differ on purpose: the browser decides what enters the visible
+transcript, while the backend stabiliser is a separate component with its own
+default. Their parity should be tested before the two are treated as
+interchangeable.
+
+\section{Change History}
+
+The repository has 50 reachable commits, from 26 August to 25 November 2026.
+Table~\ref{tab:history} lists the main milestones. The full list can be regenerated
+with \code{git log --reverse --date=short}.
+
+\begin{table}[htbp]
+\centering
+\caption{Main milestones from the commit history.}
+\label{tab:history}
+\small
+\begin{tabularx}{\linewidth}{@{}p{22mm}p{18mm}X@{}}
+\toprule
+Date (2026) & Commit & Milestone \\
+\midrule
+26 Aug & \code{1defbfc} & Initial import of backend, preprocessing and test-bench baseline \\
+26 Aug & \code{db4f8e8} & Software requirements specification added \\
+30 Aug & \code{6433fe2} & Predictor and WebSocket updates connect recognition to transport \\
+31 Aug & \code{ffb688f} & Frontend implementation \\
+07 Sep & \code{b5c94c2} & Compile fix and configurable model paths \\
+08 Sep & \code{feb82d9} & First frontend/backend connection \\
+15 Sep & \code{0de77d2} & Minimum viable product drafted \\
+04 Oct & \code{3265cf7} & Status and session APIs with history UI \\
+03 Nov & \code{80abc3e} & Diagnostics, dictionary autocomplete, analytics and backend tests \\
+13 Nov & \code{eb5526e} & Model export tooling and access flows \\
+17 Nov & \code{883108f} & Personal gestures and broader pipeline changes \\
+21 Nov & \code{22660e4} & Trained model and CUDA workflow, with artifact checks \\
+25 Nov & \code{6bb72d9} & Image fixtures, primary inference tests and secondary service tests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Team Responsibilities}
+
+\begin{table}[htbp]
+\centering
+\caption{Responsibilities by team member.}
+\label{tab:team}
+\begin{tabularx}{\linewidth}{@{}p{38mm}Xp{30mm}@{}}
+\toprule
+Member & Main responsibility & Roll No. \\
+\midrule
+Keshav Aggarwal & Frontend architecture, WebSocket client, HUD, sign guide, history UI & 1024030234 \\
+Harshine Singh & Spring backend, WebSocket handler, REST APIs, H2 persistence & 1024030232 \\
+Abhishek Srivastava & Dataset preprocessing, DL4J CNN training and export & 1024030236 \\
+Bhuvaneesh Singh Grewal & SRS and UML documentation, test bench, test automation & 1024030235 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%================ CHAPTER 4 ================
+\chapter{Results and Evaluation}
+
+\section{Testing Methodology}
+
+The evaluation has four parts.
+
+\begin{itemize}
+\item \textbf{Model evaluation:} a held-out test set grouped by acquisition group, scored with accuracy, macro-F1 and per-class results.
+\item \textbf{Predictor parity:} the Java predictor is compared with the Python reference on the same images.
+\item \textbf{Backend tests:} JUnit tests for the dictionary, stabiliser, personal gestures, session controller and system status API.
+\item \textbf{Integration checks:} a browser run using a dataset image as a synthetic camera, and a standalone WebSocket test bench.
+\end{itemize}
+
+The grouped split matters. A random split can place near-duplicate frames of the
+same recording in both training and test sets and inflate accuracy. The earlier
+99.97\% result came from such a dependent split and is not reported as accuracy.
+
+\section{Model Results}
+
+\begin{table}[htbp]
+\centering
+\caption{Held-out test results for the final CUDA-trained model.}
+\label{tab:model}
+\begin{tabular}{lr}
+\toprule
+Measure & Value \\
+\midrule
+Test images & 3600 (100 per class) \\
+Test accuracy & 74.47\% \\
+Macro-F1 & 72.14\% \\
+Detection failures (retained as errors) & 18 / 3600 \\
+Java vs.\ Python predictor parity & 72 / 72 labels match; max confidence difference 0.0 \\
+GPU inference latency (p50 / p95) & 11.86 ms / 19.78 ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Latency excludes camera capture, network transfer, decoding and stabilisation. It
+measures worker dispatch and inference on pre-decoded validation images.
+
+\subsection{Confidence Threshold}
+
+At the browser's 0.85 threshold, accepted predictions on held-out test signs have
+92.77\% precision and cover 42.25\% of signs. On validation data the figures are
+93.04\% precision at 40.24\% coverage. Validation data also selected checkpoints and
+fitted temperature, so the validation figures are development estimates. Neither
+measure shows that unknown gestures are rejected. The threshold trades coverage for
+precision: about 58\% of test signs are not accepted at this setting.
+
+\subsection{Architecture Comparison}
+
+On the same grouped data, a compact global-average-pooling candidate scored 83.90\%
+on training evaluation but 47.28\% on held-out testing, so it was not adopted. A
+batch-norm-only experiment kept weights identical but worsened validation loss from
+1.58 to 1.66 and was rejected. The adopted spatial model also changed augmentation
+and initialisation, so any gain reflects that combined change, not pooling alone.
+
+\section{Software Test Results}
+
+\begin{table}[htbp]
+\centering
+\caption{Automated checks in the repository.}
+\label{tab:tests}
+\begin{tabular}{lp{7cm}}
+\toprule
+Area & What is checked \\
+\midrule
+Backend unit and controller tests & 38 test methods across dictionary, stabiliser, personal gestures, session and status APIs \\
+Model artifact tests & Install and training-pipeline tests, grouped dataset tests, fixed-workspace GPU test \\
+Frontend & ESLint and TypeScript production build \\
+WebSocket bench & Standalone page that connects to \code{/ws/echo} and checks round-trip messages \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The backend test count is taken from \code{@Test} annotations in the source. The
+individual test results were not reproduced in this report.
+
+\section{Limitations}
+
+\begin{itemize}
+\item \textbf{Model accuracy:} 74.47\% on held-out data is well below what a usable translator needs. Errors are common enough that transcripts will often contain wrong letters.
+\item \textbf{Grouping is by filename prefix:} acquisition groups are not verified person identities, so signer-independence is not fully established.
+\item \textbf{No live-camera measurement:} accuracy from real webcam sessions, under varied lighting and users, has not been measured.
+\item \textbf{No unknown-gesture rejection:} the model always returns one of 36 labels; confidence thresholds reduce but do not eliminate false output.
+\item \textbf{Offline crops only:} automated tests do not cover hand tracking, WebSocket reconnects or session storage under load.
+\item \textbf{Development settings:} permissive CORS, large message buffers and an in-memory database suit a prototype but not production.
+\item \textbf{Static signs only:} motion, continuous signing and grammar are not supported.
+\end{itemize}
+
+%================ CHAPTER 5 ================
+\chapter{Conclusion}
+
+\section{Summary of Work}
+
+Coffee With Bro delivers an offline ASL recognition prototype. A React interface
+captures hand crops, a Spring Boot service runs a DL4J CNN predictor over WebSocket,
+and a local database stores transcript sessions. The project also includes
+dataset-preparation and training tools, an evaluation that separates test groups
+from training data, and an audit that corrected an earlier, optimistic result.
+
+\section{Key Findings}
+
+\begin{itemize}
+\item Local inference keeps camera data on the user's machine and needs no cloud API.
+\item The predictor matches the Python reference on all 72 checked labels.
+\item The grouped held-out test gives 74.47\% accuracy and 72.14\% macro-F1. This is the reportable accuracy.
+\item A high validation or training score can be misleading when the split is dependent. The audit showed this directly.
+\item Architecture changes gave mixed results, and the report keeps the rejected candidates on record.
+\end{itemize}
+
+The system should be described as a prototype with traceable parts and honest
+evaluation evidence, not as a validated sign-language translator.
+
+\section{Future Work}
+
+\begin{enumerate}
+\item Measure live-webcam accuracy with several signers, lighting conditions and camera types.
+\item Add an unknown-gesture rejection class or a calibrated rejection rule.
+\item Verify signer independence with person-level identities rather than filename groups.
+\item Send fixtures through the real WebSocket endpoint and test standby and reconnect behaviour.
+\item Evaluate ONNX Runtime export as a deployment path, after checking operator, precision and label-order parity.
+\item Extend to dynamic word-level gestures and a larger vocabulary.
+\end{enumerate}
+
+%================ BIBLIOGRAPHY ================
+\chapter*{Bibliography}
+\addcontentsline{toc}{chapter}{Bibliography}
+
+\begin{enumerate}
+\item ASL Hand Gesture Dataset, Mendeley Data: \url{https://data.mendeley.com/datasets/j4y5w2c8w9/1}
+\item DeepLearning4J Documentation: \url{https://deeplearning4j.konduit.ai}
+\item Spring Boot Documentation: \url{https://spring.io/projects/spring-boot}
+\item Git Documentation: \url{https://git-scm.com/doc}
+\item Software Requirements Specification (SRS) and UML diagrams, \code{cream_with_bro} repository.
+\item Generalization audit report, \code{ice_with_bro/reports/generalization-audit/REPORT.md}.
+\end{enumerate}
+
+\end{document}
