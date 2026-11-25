@@ -7,4 +7,4 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     exit 1
 }
 
-node "$PSScriptRoot\scripts\start-both.js"
+node "$PSScriptRoot\sugar_with_bro\start-both.js"

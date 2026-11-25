@@ -1,0 +1,16 @@
+{
+  "selection": "First row for each label in existing held-out crops/test.tsv; selected before inference; no filtering by prediction",
+  "sourceManifest": "ice_with_bro/runs/java-cuda-grouped/crops/test.tsv",
+  "sourceManifestSha256": "eb848f53a479c0225ef15a20e2419ccfedac81e2ba9c7627ba863edfc816c218",
+  "modelSha256": "b94ccd73cd86ea9c3ce0ebd6c19ae91ca17ef4facb82e69613afc9aaed721801",
+  "fixtureCount": 36,
+  "sourcePreprocessing": "Existing padded hand crops, not newly captured webcam images",
+  "sourceTestGroups": [
+    "P9",
+    "P10"
+  ],
+  "selectedGroups": [
+    "P9"
+  ],
+  "sha256OverlapWithTrainAndFineTune": 0
+}

@@ -7,18 +7,22 @@
     "milk_with_bro"
   ],
   "scripts": {
-    "test": "node scripts/test-all.js",
-    "test:ui": "node scripts/playwright-ui-check.js",
-    "check": "node scripts/test-all.js",
+    "test": "node sugar_with_bro/run-tests.js",
+    "test:ui": "node sugar_with_bro/playwright-ui-check.js",
+    "check": "node sugar_with_bro/run-tests.js",
     "lint": "npm --prefix milk_with_bro run lint",
-    "build": "node scripts/prerender.js",
-    "vercel-build": "node scripts/prerender.js",
-    "prerender": "node scripts/prerender.js",
+    "build": "node sugar_with_bro/prerender.js",
+    "vercel-build": "node sugar_with_bro/prerender.js",
+    "prerender": "node sugar_with_bro/prerender.js",
     "serve:ssr": "npm --prefix milk_with_bro run serve:ssr",
     "dev:frontend": "npm --prefix milk_with_bro run dev",
     "dev:server": "cd coffee_with_bro && .\\mvnw.cmd -Pcuda spring-boot:run",
-    "dev:all": "node scripts/start-both.js",
-    "start": "node scripts/start-both.js"
+    "dev:all": "node sugar_with_bro/start-both.js",
+    "start": "node sugar_with_bro/start-both.js",
+    "test:all": "node sugar_with_bro/test-all.js",
+    "test:backend": "node sugar_with_bro/run-tests.js --secondary",
+    "test:model": "node sugar_with_bro/run-tests.js",
+    "test:secondary": "node sugar_with_bro/run-tests.js --secondary"
   },
   "devDependencies": {
     "playwright": "^1.63.0"

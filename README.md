@@ -26,9 +26,13 @@ We broke the project down into separate components named after the ingredients o
 | [**`milk_with_bro`**](./milk_with_bro/) | **The Smooth Layer (Frontend)** — React + Vite UI with a live camera viewfinder, confidence meters, transcript builder, dictionary autocomplete, and system diagnostics dashboard. | React 19, TypeScript, Vite |
 | [**`ice_with_bro`**](./ice_with_bro/) | **The Chilled Prep (ML Pipeline)** — Dataset cleanup, MediaPipe landmark extraction, and PyTorch / DL4J model experimentation. | Python 3, PyTorch, MediaPipe, OpenCV |
 | [**`cream_with_bro`**](./cream_with_bro/) | **The Presentation (Docs)** — Software Engineering docs: IEEE SRS, UML use-case & activity diagrams, LaTeX reports, and architecture specifications. | LaTeX, draw.io, Markdown |
-| [**`sugar_with_bro`**](./sugar_with_bro/) | **The Quick Taste (Test Bench)** — A single HTML test page to verify WebSocket connections without spinning up the whole UI. | Vanilla HTML & JS |
+| [**`websocket_test_bench`**](./websocket_test_bench/) | **The Quick Taste (Test Bench)** — A single HTML test page to verify WebSocket connections without spinning up the whole UI. | Vanilla HTML & JS |
 
 ---
+
+## Automated tests
+
+Run `npm test` from the project root to feed 36 labeled test images into the existing CUDA model and compare predicted labels against expected labels. The scripts, fixtures, and test suite live in [`sugar_with_bro`](./sugar_with_bro/README.md). Run `npm run test:secondary` for dictionary and transcript checks. The model and frontend are not modified. `npm run test:all` retains the previous frontend lint/build and CUDA backend checks.
 
 ## How It Works
 

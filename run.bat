@@ -13,4 +13,4 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 :: Run the multi-service runner with dynamic URL detection
-node "%~dp0scripts\start-both.js"
+node "%~dp0sugar_with_bro\start-both.js"

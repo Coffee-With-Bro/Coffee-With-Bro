@@ -14,7 +14,7 @@ __pycache__/
 cream_with_bro/
 
 # Standalone diagnostic benches & developer tools
-sugar_with_bro/
+websocket_test_bench/
 .github/
 .vscode/
 
@@ -22,3 +22,7 @@ sugar_with_bro/
 *.log
 .DS_Store
 
+
+# Isolated backend test suite
+sugar_with_bro/tests/
+sugar_with_bro/target/

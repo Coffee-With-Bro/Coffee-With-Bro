@@ -17,3 +17,6 @@ __pycache__/
 *.local
 .env*.local
 ice_with_bro/.preprocess-venv/
+
+# Local compatibility junction; canonical scripts and tests live in sugar_with_bro.
+/scripts/

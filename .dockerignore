@@ -7,7 +7,7 @@
 # Large datasets & documentation
 data/
 cream_with_bro/
-sugar_with_bro/
+websocket_test_bench/
 ice_with_bro/
 
 # Frontend dependencies & builds
@@ -20,3 +20,7 @@ coffee_with_bro/target/
 target/
 *.log
 
+
+# Isolated backend test suite
+sugar_with_bro/tests/
+sugar_with_bro/target/
